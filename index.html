@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090b12">
+    <meta name="description" content="A responsive, local-first data exploration dashboard.">
+    <title>Orbit — Data dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+    <script src="dashboard.js" defer></script>
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+    <div class="ambient ambient-three" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#overview" aria-label="Orbit dashboard home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>orbit<span class="brand-period">.</span></span>
+        </a>
+        <div class="sidebar-label">WORKSPACE</div>
+        <nav class="navigation">
+          <button class="nav-link is-active" type="button" data-view="overview" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+            <span>Overview</span>
+          </button>
+          <button class="nav-link" type="button" data-view="explorer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5M8 10.8h5.5M10.8 8v5.5"/></svg>
+            <span>Explorer</span>
+          </button>
+          <button class="nav-link" type="button" data-view="analytics">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16V10m5 6V5m5 11v-4"/></svg>
+            <span>Analytics</span>
+          </button>
+          <button class="nav-link" type="button" data-view="about">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/></svg>
+            <span>About data</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="local-card">
+            <span class="local-indicator" aria-hidden="true"></span>
+            <div>
+              <strong>Local workspace</strong>
+              <span>Your data stays here</span>
+            </div>
+          </div>
+          <p class="sidebar-footnote">A clear view of your data.</p>
+        </div>
+      </aside>
+      <button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close navigation"></button>
+
+      <main class="main-content">
+        <header class="topbar">
+          <button class="icon-button menu-button" id="menuButton" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong id="currentPageLabel">Overview</strong></div>
+          <div class="topbar-actions">
+            <span class="dataset-status" id="datasetStatus"><span class="status-dot"></span> Connecting to data</span>
+            <button class="icon-button refresh-button" id="refreshButton" type="button" aria-label="Reload dataset" title="Reload dataset">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4.6 9a7.5 7.5 0 0 1 12.7-2L20 12M4 17v-5h5m10.4 3a7.5 7.5 0 0 1-12.7 2L4 12"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="content-wrap">
+          <div class="load-error" id="loadError" role="alert" hidden>
+            <div class="error-symbol" aria-hidden="true">!</div>
+            <div>
+              <strong id="errorTitle">Dataset could not be loaded</strong>
+              <p id="errorMessage"></p>
+            </div>
+            <button class="text-button" id="errorRetryButton" type="button">Try again</button>
+          </div>
+
+          <section class="page is-visible" id="overviewPage" data-page="overview" aria-labelledby="overviewTitle">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow"><span class="eyebrow-line"></span> YOUR DATA, IN FOCUS</p>
+                <h1 id="overviewTitle">Overview<span class="heading-period">.</span></h1>
+                <p class="page-subtitle">A live snapshot of the dataset you bring in.</p>
+              </div>
+              <div class="heading-meta">
+                <span class="meta-label">DATASET</span>
+                <span class="meta-value" id="datasetFileLabel">data/data.csv</span>
+              </div>
+            </div>
+
+            <div class="kpi-grid" aria-live="polite">
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>Total records</span><span class="kpi-icon violet-icon" aria-hidden="true">#</span></div>
+                <strong class="kpi-value" id="totalRecords">—</strong>
+                <span class="kpi-caption" id="recordsCaption">Rows in the loaded dataset</span>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>Average score / value</span><span class="kpi-icon cyan-icon" aria-hidden="true">∿</span></div>
+                <strong class="kpi-value" id="averageValue">—</strong>
+                <span class="kpi-caption" id="averageCaption">Waiting for numeric data</span>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>Top item</span><span class="kpi-icon pink-icon" aria-hidden="true">↗</span></div>
+                <strong class="kpi-value kpi-value-text" id="topItem">—</strong>
+                <span class="kpi-caption" id="topItemCaption">Highest average in the selected metric</span>
+              </article>
+              <article class="glass-card kpi-card">
+                <div class="kpi-top"><span>Categories</span><span class="kpi-icon green-icon" aria-hidden="true">◈</span></div>
+                <strong class="kpi-value" id="categoryCount">—</strong>
+                <span class="kpi-caption">Distinct category values</span>
+              </article>
+            </div>
+
+            <div class="chart-grid overview-charts">
+              <article class="glass-card chart-card trend-card">
+                <div class="card-heading">
+                  <div><h2>Trend over time</h2><p>Average of the selected metric by date</p></div>
+                  <span class="chart-badge"><span></span> DATA TREND</span>
+                </div>
+                <div class="chart-area"><canvas id="overviewTrendChart" role="img" aria-label="Trend chart"></canvas><p class="chart-empty" id="overviewTrendEmpty" hidden></p></div>
+              </article>
+              <article class="glass-card chart-card distribution-card">
+                <div class="card-heading">
+                  <div><h2>Category distribution</h2><p>Records grouped by category</p></div>
+                  <span class="card-menu-mark" aria-hidden="true">•••</span>
+                </div>
+                <div class="chart-area doughnut-area"><canvas id="distributionChart" role="img" aria-label="Category distribution chart"></canvas><p class="chart-empty" id="distributionEmpty" hidden></p></div>
+                <div class="chart-legend" id="distributionLegend" aria-label="Category chart legend"></div>
+              </article>
+            </div>
+
+            <article class="glass-card table-card">
+              <div class="card-heading table-card-heading">
+                <div><h2>Top items</h2><p>Ranked by average <span id="topTableMetric">score</span></p></div>
+                <button class="subtle-button" type="button" data-view="explorer">Explore data <span aria-hidden="true">→</span></button>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Average value</th><th scope="col">Records</th></tr></thead>
+                  <tbody id="topItemsBody"><tr><td class="empty-cell" colspan="5">Add a dataset to see ranked items.</td></tr></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <section class="page" id="explorerPage" data-page="explorer" aria-labelledby="explorerTitle" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow"><span class="eyebrow-line"></span> FIND THE DETAILS</p><h1 id="explorerTitle">Explorer<span class="heading-period">.</span></h1><p class="page-subtitle">Search, filter, and sort every record in your dataset.</p></div>
+              <div class="result-count" id="explorerResultCount">— records</div>
+            </div>
+
+            <article class="glass-card explorer-card">
+              <div class="filter-grid">
+                <label class="field search-field"><span>Search records</span><span class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="searchInput" type="search" placeholder="Search names, categories, or values…" autocomplete="off"></span></label>
+                <label class="field"><span>Category</span><select id="categoryFilter"><option value="">All categories</option></select></label>
+                <label class="field"><span>Numeric metric</span><select id="explorerMetric"></select></label>
+                <label class="field"><span>Sort by</span><select id="sortField"><option value="metric">Selected metric</option><option value="name">Name</option><option value="category">Category</option><option value="date">Date</option></select></label>
+                <label class="field"><span>Order</span><select id="sortOrder"><option value="desc">Highest first</option><option value="asc">Lowest first</option></select></label>
+              </div>
+              <div class="range-filter">
+                <div class="range-heading"><span class="field-label">Value range</span><output id="rangeOutput">No numeric values</output></div>
+                <div class="range-controls">
+                  <label class="sr-only" for="minRange">Minimum selected value</label><input id="minRange" type="range" min="0" max="100" value="0" disabled>
+                  <label class="sr-only" for="maxRange">Maximum selected value</label><input id="maxRange" type="range" min="0" max="100" value="100" disabled>
+                </div>
+              </div>
+              <div class="table-scroll explorer-table-scroll">
+                <table class="data-table">
+                  <thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col" id="valueColumnHeading">Value</th><th scope="col" id="scoreColumnHeading">Score</th><th scope="col">Date</th></tr></thead>
+                  <tbody id="explorerBody"><tr><td class="empty-cell" colspan="5">Load a dataset to browse its records.</td></tr></tbody>
+                </table>
+              </div>
+              <div class="pagination">
+                <span id="pageInfo">Page — of —</span>
+                <div><button class="pagination-button" id="previousPage" type="button" disabled aria-label="Previous page">←</button><button class="pagination-button" id="nextPage" type="button" disabled aria-label="Next page">→</button></div>
+              </div>
+            </article>
+          </section>
+
+          <section class="page" id="analyticsPage" data-page="analytics" aria-labelledby="analyticsTitle" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow"><span class="eyebrow-line"></span> PATTERNS & SIGNALS</p><h1 id="analyticsTitle">Analytics<span class="heading-period">.</span></h1><p class="page-subtitle">Explore how your dataset moves and relates.</p></div>
+              <label class="metric-picker"><span>ANALYZE METRIC</span><select id="analyticsMetric" aria-label="Select analytics metric"></select></label>
+            </div>
+            <div class="chart-grid analytics-chart-grid">
+              <article class="glass-card chart-card analytics-trend-card">
+                <div class="card-heading"><div><h2>Metric trend</h2><p id="analyticsTrendSubtitle">Average by date period</p></div><span class="chart-badge"><span></span> TREND</span></div>
+                <div class="chart-area"><canvas id="analyticsTrendChart" role="img" aria-label="Selected metric trend chart"></canvas><p class="chart-empty" id="analyticsTrendEmpty" hidden></p></div>
+              </article>
+              <article class="glass-card chart-card">
+                <div class="card-heading"><div><h2>Category comparison</h2><p>Average selected metric for each category</p></div><span class="card-menu-mark" aria-hidden="true">•••</span></div>
+                <div class="chart-area"><canvas id="categoryChart" role="img" aria-label="Average metric by category"></canvas><p class="chart-empty" id="categoryChartEmpty" hidden></p></div>
+              </article>
+              <article class="glass-card chart-card scatter-card">
+                <div class="card-heading"><div><h2>Metric relationship</h2><p id="relationshipSubtitle">Compare available numeric metrics</p></div><span class="chart-badge"><span></span> COMPARE</span></div>
+                <div class="chart-area"><canvas id="relationshipChart" role="img" aria-label="Relationship between available numeric metrics"></canvas><p class="chart-empty" id="relationshipEmpty" hidden></p></div>
+              </article>
+            </div>
+            <article class="glass-card insights-card">
+              <div class="insights-heading"><div class="insight-orb" aria-hidden="true">✦</div><div><h2>Data notes</h2><p>Observations calculated from the loaded records</p></div></div>
+              <div class="insight-list" id="insightList"><p class="insight-item">Load a dataset to generate data-driven summaries.</p></div>
+            </article>
+          </section>
+
+          <section class="page" id="aboutPage" data-page="about" aria-labelledby="aboutTitle" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow"><span class="eyebrow-line"></span> KNOW YOUR SOURCE</p><h1 id="aboutTitle">About your data<span class="heading-period">.</span></h1><p class="page-subtitle">A transparent view into the file powering this dashboard.</p></div>
+            </div>
+            <div class="about-grid">
+              <article class="glass-card about-card description-card"><span class="about-icon">✳</span><h2>Dataset description</h2><p id="datasetDescription">Load a local CSV or JSON file to see its summary here.</p><div class="source-row"><span>Source file</span><strong id="aboutSourceFile">data/data.csv</strong></div></article>
+              <article class="glass-card about-card"><span class="about-icon cyan-icon">▤</span><h2>Dataset size</h2><strong class="about-stat" id="aboutRecordCount">—</strong><p>records available for analysis</p><div class="source-row"><span>Last loaded</span><strong id="dataLoadedAt">—</strong></div></article>
+              <article class="glass-card about-card columns-card"><span class="about-icon pink-icon">⌗</span><h2>Available columns</h2><p>Fields detected in the source file</p><div class="column-list" id="columnList"><span class="column-chip muted-chip">Waiting for data</span></div></article>
+              <article class="glass-card about-card mapping-card"><span class="about-icon green-icon">⚙</span><h2>Field mapping</h2><p>Update <code>CONFIG.columns</code> at the top of <code>dashboard.js</code> to match your headers.</p><dl class="mapping-list" id="mappingList"><div><dt>Name</dt><dd>name</dd></div><div><dt>Category</dt><dd>category</dd></div><div><dt>Value</dt><dd>value</dd></div><div><dt>Score</dt><dd>score</dd></div><div><dt>Date</dt><dd>date</dd></div></dl></article>
+            </div>
+          </section>
+
+          <footer class="page-footer"><span>ORBIT DATA WORKSPACE</span><span>Local-first by design <span class="footer-star" aria-hidden="true">✦</span></span></footer>
+        </div>
+      </main>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
+      <div class="loader-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <strong>Preparing your workspace</strong>
+      <p>Loading and processing your dataset…</p>
+      <div class="loader-track"><span></span></div>
+    </div>
+  </body>
+</html>
